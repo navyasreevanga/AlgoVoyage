@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlgoVoyage — Interactive Algorithm Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c14;
+  --bg2: #0d1424;
+  --bg3: #111928;
+  --surface: #141e30;
+  --surface2: #1a2540;
+  --border: rgba(100,180,255,0.12);
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --accent3: #10b981;
+  --accent4: #f59e0b;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --glow: rgba(0,212,255,0.15);
+  --glow2: rgba(124,58,237,0.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* --- Background stars --- */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 20% 20%,rgba(0,212,255,0.05) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 80%,rgba(124,58,237,0.05) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* --- Header --- */
+header{
+  position:relative;text-align:center;padding:4rem 2rem 3rem;
+  background:linear-gradient(180deg,#0d1424 0%,transparent 100%);
+  border-bottom:1px solid var(--border);overflow:hidden;
+}
+header::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(0,212,255,0.1) 0%,transparent 70%);
+}
+.header-inner{position:relative;z-index:1}
+header h1{
+  font-family:'Syne',sans-serif;font-size:clamp(2.2rem,5vw,3.8rem);font-weight:800;
+  background:linear-gradient(135deg,#fff 0%,var(--accent) 50%,#7c3aed 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:-1px;line-height:1.1;
+}
+header .subtitle{color:var(--text2);margin-top:.6rem;font-size:1rem;letter-spacing:.5px}
+.badges{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:1.2rem}
+.badge{
+  font-size:.75rem;padding:.3rem .9rem;border-radius:20px;font-weight:600;letter-spacing:.5px;
+  border:1px solid;
+}
+.badge.greedy{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.4);color:#10b981}
+.badge.dp{background:rgba(0,212,255,.12);border-color:rgba(0,212,255,.3);color:var(--accent)}
+.badge.info{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:#f59e0b}
+
+/* --- Nav tabs --- */
+nav{
+  display:flex;gap:0;justify-content:center;flex-wrap:wrap;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+}
+.nav-btn{
+  padding:.9rem 1.6rem;font-family:'Space Grotesk',sans-serif;font-size:.85rem;
+  font-weight:600;color:var(--text3);background:none;border:none;cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .25s;letter-spacing:.3px;
+}
+.nav-btn:hover{color:var(--text2)}
+.nav-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* --- Main layout --- */
+main{max-width:1000px;margin:0 auto;padding:2rem 1.2rem 4rem}
+
+/* --- Section panels --- */
+.section{display:none;animation:fadeIn .4s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* --- Cards --- */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:1.8rem;margin-bottom:1.5rem;position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:.5;
+}
+.card.dp::before{background:linear-gradient(90deg,transparent,#7c3aed,transparent)}
+.card.greedy2::before{background:linear-gradient(90deg,transparent,#10b981,transparent)}
+.card.yellow::before{background:linear-gradient(90deg,transparent,#f59e0b,transparent)}
+
+.card-title{
+  font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;
+  display:flex;align-items:center;gap:.6rem;margin-bottom:.3rem;
+}
+.tag{
+  font-size:.65rem;padding:.2rem .6rem;border-radius:10px;font-weight:700;
+  letter-spacing:.8px;font-family:'Syne Mono',monospace;
+}
+.tag.g{background:rgba(16,185,129,.2);color:#10b981;border:1px solid rgba(16,185,129,.3)}
+.tag.d{background:rgba(0,212,255,.15);color:var(--accent);border:1px solid rgba(0,212,255,.25)}
+.complexity{font-size:.78rem;color:var(--text3);font-family:'Syne Mono',monospace;margin-bottom:1rem}
+
+/* --- Stats row --- */
+.stats{display:flex;gap:.8rem;flex-wrap:wrap;margin:1.2rem 0}
+.stat{
+  flex:1;min-width:100px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;padding:.9rem 1rem;text-align:center;
+}
+.stat .val{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--accent)}
+.stat .val.g{color:#10b981}.stat .val.y{color:#f59e0b}.stat .val.p{color:#a78bfa}
+.stat .lbl{font-size:.7rem;color:var(--text3);margin-top:.2rem;letter-spacing:.3px}
+
+/* --- Controls --- */
+.controls{
+  background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+  padding:1.2rem;margin-bottom:1.5rem;
+}
+.ctrl-row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.8rem}
+.ctrl-row:last-child{margin-bottom:0}
+.ctrl-group{display:flex;flex-direction:column;gap:.4rem;flex:1;min-width:140px}
+.ctrl-group label{font-size:.75rem;color:var(--text3);font-weight:600;letter-spacing:.4px}
+select,input[type=number],input[type=range]{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:.5rem .8rem;font-family:'Space Grotesk',sans-serif;
+  font-size:.85rem;outline:none;width:100%;transition:border-color .2s;
+}
+select:focus,input:focus{border-color:var(--accent)}
+input[type=range]{padding:.3rem .8rem;accent-color:var(--accent)}
+.run-btn{
+  background:linear-gradient(135deg,var(--accent),#0099cc);color:#000;
+  border:none;border-radius:8px;padding:.6rem 1.6rem;font-weight:700;
+  font-family:'Space Grotesk',sans-serif;cursor:pointer;font-size:.85rem;
+  letter-spacing:.3px;transition:all .2s;white-space:nowrap;
+}
+.run-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,212,255,.4)}
+.run-btn.g{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.run-btn.p{background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff}
+
+/* --- Path display --- */
+.path-visual{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin:.8rem 0;padding:1rem;background:var(--bg2);border-radius:10px;border:1px solid var(--border)}
+.city-chip{background:linear-gradient(135deg,var(--surface2),var(--bg3));border:1px solid var(--accent);border-radius:6px;padding:.3rem .8rem;font-size:.85rem;font-weight:600;color:var(--accent)}
+.arrow-dist{font-size:.75rem;color:var(--text3);font-family:'Syne Mono',monospace;padding:0 .2rem;display:flex;flex-direction:column;align-items:center}
+
+/* --- Table --- */
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:.8rem}
+th{background:var(--surface2);color:var(--text2);padding:.65rem 1rem;text-align:left;font-weight:600;font-size:.78rem;letter-spacing:.3px;border-bottom:1px solid var(--border)}
+td{padding:.6rem 1rem;border-bottom:1px solid rgba(255,255,255,0.04)}
+tr:hover td{background:rgba(255,255,255,0.02)}
+tr.selected td{color:#10b981}
+tr.skipped td{color:var(--text3);text-decoration:line-through;opacity:.6}
+
+/* --- Bar chart --- */
+.bar-wrap{background:var(--bg2);border-radius:10px;padding:1rem;margin-top:.8rem}
+.bar-row{display:flex;align-items:center;gap:.8rem;margin:.4rem 0;font-size:.82rem}
+.bar-label{min-width:100px;color:var(--text2);text-align:right;flex-shrink:0;font-size:.78rem}
+.bar-outer{flex:1;background:var(--bg3);border-radius:4px;height:18px;overflow:hidden}
+.bar-inner{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1);min-width:4px}
+.bar-val{min-width:50px;color:var(--text3);font-family:'Syne Mono',monospace;font-size:.75rem}
+
+/* --- Timeline --- */
+.timeline-wrap{overflow-x:auto;padding-bottom:.5rem}
+.timeline{position:relative;margin-top:1rem;min-width:500px}
+.timeline-hours{display:flex;border-bottom:1px solid var(--border);padding-bottom:.4rem;margin-bottom:.6rem}
+.timeline-hour{flex:1;text-align:center;font-size:.65rem;color:var(--text3);font-family:'Syne Mono',monospace}
+.tl-row{display:flex;align-items:center;margin:.3rem 0;gap:.6rem}
+.tl-name{min-width:130px;font-size:.78rem;text-align:right;flex-shrink:0}
+.tl-bg{flex:1;position:relative;height:22px}
+.tl-bar{position:absolute;height:100%;border-radius:5px;display:flex;align-items:center;padding:0 6px;font-size:.65rem;font-weight:600;overflow:hidden;white-space:nowrap;transition:all .5s}
+
+/* --- Coin display --- */
+.coin-grid{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+.coin{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:.6rem 1rem;text-align:center;min-width:80px;transition:all .3s;
+}
+.coin.used{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.4)}
+.coin .denom{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:#f59e0b}
+.coin .count{font-size:.7rem;color:var(--text3);margin-top:.2rem}
+
+/* --- Animation utils --- */
+.fade-item{opacity:0;transform:translateY(8px);animation:fadeItem .4s forwards}
+@keyframes fadeItem{to{opacity:1;transform:translateY(0)}}
+
+/* --- Scrollbar --- */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* --- About section --- */
+.about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1.2rem 0}
+.about-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem}
+.about-card h3{font-family:'Syne',sans-serif;font-size:.95rem;margin-bottom:.5rem}
+.about-card p{font-size:.82rem;color:var(--text2);line-height:1.5}
+
+footer{text-align:center;color:var(--text3);padding:2rem;font-size:.8rem;font-family:'Syne Mono',monospace;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>✈️ AlgoVoyage</h1>
+    <div class="subtitle">Smart Travel Planner · Interactive Algorithm Visualizer · CCC Project</div>
+    <div class="badges">
+      <span class="badge greedy">🟢 Greedy Algorithm</span>
+      <span class="badge dp">🔵 Dynamic Programming</span>
+      <span class="badge info">⏱ Dijkstra · Knapsack · Coin Change · Activity Selection</span>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="showSection('dijkstra',this)">🗺️ Shortest Path</button>
+  <button class="nav-btn" onclick="showSection('knapsack',this)">🎒 Knapsack</button>
+  <button class="nav-btn" onclick="showSection('coin',this)">💰 Coin Change</button>
+  <button class="nav-btn" onclick="showSection('activity',this)">📅 Activity Planner</button>
+  <button class="nav-btn" onclick="showSection('about',this)">ℹ️ About</button>
+</nav>
+
+<main>
+
+<!-- ══════════ DIJKSTRA ══════════ -->
+<div id="dijkstra" class="section active">
+  <div class="card">
+    <div class="card-title">1. Dijkstra's Shortest Path <span class="tag g">GREEDY</span></div>
+    <div class="complexity">Time: O((V+E) log V) · Space: O(V) · Priority Queue based</div>
+    <p style="color:var(--text2);font-size:.9rem;line-height:1.6">Finds the cheapest route between Indian cities using a min-heap priority queue. Always expands the closest unvisited node — a greedy choice that guarantees global optimum for non-negative weights.</p>
+  </div>
+  <div class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>SOURCE CITY</label>
+        <select id="dij-src">
+          <option>Mumbai</option><option>Delhi</option><option>Bangalore</option>
+          <option>Chennai</option><option>Hyderabad</option><option>Pune</option>
+          <option>Ahmedabad</option><option>Jaipur</option><option>Bhopal</option><option>Nagpur</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>DESTINATION CITY</label>
+        <select id="dij-dst">
+          <option>Delhi</option><option>Mumbai</option><option>Bangalore</option>
+          <option>Chennai</option><option>Hyderabad</option><option>Pune</option>
+          <option>Ahmedabad</option><option>Jaipur</option><option>Bhopal</option><option>Nagpur</option>
+        </select>
+      </div>
+      <button class="run-btn g" onclick="runDijkstra()">▶ Find Route</button>
+    </div>
+  </div>
+  <div id="dij-result"></div>
+</div>
+
+<!-- ══════════ KNAPSACK ══════════ -->
+<div id="knapsack" class="section">
+  <div class="card dp">
+    <div class="card-title">2. 0/1 Knapsack <span class="tag d">DYNAMIC PROGRAMMING</span></div>
+    <div class="complexity">Time: O(n×W) · Space: O(n×W) · Bottom-up DP table</div>
+    <p style="color:var(--text2);font-size:.9rem;line-height:1.6">Selects the most valuable combination of travel items within a weight constraint. Builds a 2D DP table to store subproblem solutions — each cell <code style="font-family:'Syne Mono';color:var(--accent)">dp[i][w]</code> = max value using first <em>i</em> items with capacity <em>w</em>.</p>
+  </div>
+  <div class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>BAG CAPACITY (kg)</label>
+        <input type="range" id="knap-cap" min="2" max="15" value="8" oninput="document.getElementById('knap-cap-val').textContent=this.value+'kg';runKnapsack()">
+      </div>
+      <span id="knap-cap-val" style="color:var(--accent);font-family:'Syne Mono';font-size:1.1rem;font-weight:700;align-self:center;white-space:nowrap">8kg</span>
+      <button class="run-btn" onclick="runKnapsack()">▶ Pack Bag</button>
+    </div>
+  </div>
+  <div id="knap-result"></div>
+</div>
+
+<!-- ══════════ COIN CHANGE ══════════ -->
+<div id="coin" class="section">
+  <div class="card yellow">
+    <div class="card-title">3. Coin Change (Min Coins) <span class="tag d">DYNAMIC PROGRAMMING</span></div>
+    <div class="complexity">Time: O(amount × |coins|) · Space: O(amount) · Bottom-up DP array</div>
+    <p style="color:var(--text2);font-size:.9rem;line-height:1.6">Finds the minimum number of currency denominations to make an exact amount. <code style="font-family:'Syne Mono';color:var(--accent)">dp[i]</code> stores the minimum coins needed for amount <em>i</em>. At each step we try every denomination and pick the best.</p>
+  </div>
+  <div class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>TARGET AMOUNT (₹)</label>
+        <input type="number" id="coin-amount" value="1337" min="1" max="9999" style="max-width:160px">
+      </div>
+      <button class="run-btn p" onclick="runCoin()">▶ Break Amount</button>
+    </div>
+  </div>
+  <div id="coin-result"></div>
+</div>
+
+<!-- ══════════ ACTIVITY ══════════ -->
+<div id="activity" class="section">
+  <div class="card greedy2">
+    <div class="card-title">4. Activity Selection <span class="tag g">GREEDY</span></div>
+    <div class="complexity">Time: O(n log n) · Space: O(n) · Sort by finish time</div>
+    <p style="color:var(--text2);font-size:.9rem;line-height:1.6">Maximizes the number of non-overlapping sightseeing activities. Greedy choice: always pick the activity that finishes earliest among those compatible with the last selected. This locally optimal choice is provably globally optimal.</p>
+  </div>
+  <div class="controls">
+    <div class="ctrl-row" style="align-items:center">
+      <span style="font-size:.85rem;color:var(--text2)">Click activities to toggle them on/off, or add a custom one:</span>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>ACTIVITY NAME</label>
+        <input type="text" id="act-name" placeholder="e.g. Boat Ride" style="max-width:180px">
+      </div>
+      <div class="ctrl-group">
+        <label>START (hr)</label>
+        <input type="number" id="act-start" value="10" min="6" max="23" style="max-width:90px">
+      </div>
+      <div class="ctrl-group">
+        <label>END (hr)</label>
+        <input type="number" id="act-end" value="12" min="7" max="24" style="max-width:90px">
+      </div>
+      <button class="run-btn g" onclick="addActivity()">+ Add</button>
+      <button class="run-btn" onclick="runActivity()" style="background:linear-gradient(135deg,#10b981,#059669)">▶ Schedule</button>
+    </div>
+  </div>
+  <div id="act-result"></div>
+</div>
+
+<!-- ══════════ ABOUT ══════════ -->
+<div id="about" class="section">
+  <div class="card">
+    <div class="card-title" style="font-size:1.4rem">🎯 Project Overview</div>
+    <p style="color:var(--text2);margin-top:.8rem;line-height:1.7;font-size:.92rem">AlgoVoyage is a travel-themed algorithm showcase that demonstrates real algorithmic problem-solving in a relatable domain. Each feature of the travel planner maps to a classic algorithm.</p>
+  </div>
+  <div class="about-grid">
+    <div class="about-card">
+      <h3 style="color:#10b981">🗺️ Dijkstra's Algorithm</h3>
+      <p>Greedy shortest path using a min-heap. Finds optimal inter-city routes across 14 Indian cities with real distances.</p>
+    </div>
+    <div class="about-card">
+      <h3 style="color:var(--accent)">🎒 0/1 Knapsack</h3>
+      <p>Bottom-up DP to maximize packing value within weight limit. Classic combinatorial optimization with O(nW) complexity.</p>
+    </div>
+    <div class="about-card">
+      <h3 style="color:#f59e0b">💰 Coin Change</h3>
+      <p>DP array approach finding minimum denominations for any rupee amount. Uses Indian currency system (₹1–₹500).</p>
+    </div>
+    <div class="about-card">
+      <h3 style="color:#a78bfa">📅 Activity Selection</h3>
+      <p>Greedy interval scheduling. Sort by finish time, greedily pick non-overlapping activities. Provably optimal solution.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="card-title">📁 Project Structure</div>
+    <pre style="font-family:'Syne Mono',monospace;font-size:.8rem;color:var(--text2);margin-top:1rem;line-height:1.8">
+AlgoVoyage/
+├── main.py                    ← Entry point, orchestrates all modules
+├── algorithms/
+│   ├── dijkstra.py            ← Greedy: min-heap priority queue
+│   ├── knapsack.py            ← DP: 2D table bottom-up
+│   ├── coin_change.py         ← DP: 1D array bottom-up
+│   └── activity_selection.py ← Greedy: sort by finish time
+├── utils/
+│   ├── reporter.py            ← HTML report generator
+│   └── display.py             ← CLI pretty-printer
+└── output/
+    └── report.html            ← Generated report</pre>
+  </div>
+</div>
+
+</main>
+
+<footer>AlgoVoyage · CCC Project · Algorithms implemented from scratch in Python · Interactive report</footer>
+
+<script>
+// ═══════════════ DATA ═══════════════
+const GRAPH = {
+  "Mumbai":    {"Pune":150,"Surat":280,"Nashik":170},
+  "Pune":      {"Mumbai":150,"Hyderabad":560,"Nashik":210},
+  "Surat":     {"Mumbai":280,"Ahmedabad":130,"Vadodara":100},
+  "Nashik":    {"Mumbai":170,"Pune":210,"Aurangabad":110},
+  "Ahmedabad": {"Surat":130,"Vadodara":100,"Delhi":900},
+  "Vadodara":  {"Surat":100,"Ahmedabad":100,"Bhopal":440},
+  "Hyderabad": {"Pune":560,"Bangalore":570,"Chennai":630},
+  "Aurangabad":{"Nashik":110,"Hyderabad":500},
+  "Bhopal":    {"Vadodara":440,"Delhi":770,"Nagpur":350},
+  "Delhi":     {"Ahmedabad":900,"Bhopal":770,"Jaipur":270},
+  "Bangalore": {"Hyderabad":570,"Chennai":350},
+  "Chennai":   {"Hyderabad":630,"Bangalore":350},
+  "Nagpur":    {"Bhopal":350,"Hyderabad":500},
+  "Jaipur":    {"Delhi":270,"Ahmedabad":660}
+};
+
+const ITEMS = [
+  {name:"Laptop",weight:3,value:90},
+  {name:"Camera",weight:2,value:70},
+  {name:"Clothes",weight:4,value:50},
+  {name:"Books",weight:5,value:30},
+  {name:"Medicines",weight:1,value:80},
+  {name:"Shoes",weight:3,value:40},
+  {name:"Power Bank",weight:1,value:60},
+  {name:"Snacks",weight:2,value:20},
+  {name:"Travel Pillow",weight:1,value:35},
+  {name:"Umbrella",weight:1,value:45},
+];
+
+const COINS = [1,5,10,20,50,100,200,500];
+
+let activities = [
+  {name:"Museum Visit",start:9,end:11,active:true},
+  {name:"City Walk",start:10,end:12,active:true},
+  {name:"Lunch at Dhaba",start:12,end:13,active:true},
+  {name:"Fort Tour",start:13,end:15,active:true},
+  {name:"Boat Ride",start:14,end:16,active:true},
+  {name:"Shopping",start:15,end:17,active:true},
+  {name:"Sunset Point",start:17,end:18,active:true},
+  {name:"Dinner & Culture",start:18,end:20,active:true},
+  {name:"Night Safari",start:19,end:21,active:true},
+  {name:"Star Gazing",start:21,end:23,active:true},
+];
+
+// ═══════════════ NAV ═══════════════
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════ DIJKSTRA ═══════════════
+function dijkstra(graph, src, dst) {
+  const dist = {}, prev = {}, visited = new Set();
+  for(const n in graph) dist[n] = Infinity;
+  dist[src] = 0;
+  const heap = [[0,src]];
+  while(heap.length) {
+    heap.sort((a,b)=>a[0]-b[0]);
+    const [d, u] = heap.shift();
+    if(visited.has(u)) continue;
+    visited.add(u);
+    for(const [v,w] of Object.entries(graph[u]||{})) {
+      if(d+w < dist[v]) { dist[v]=d+w; prev[v]=u; heap.push([dist[v],v]); }
+    }
+  }
+  const path=[]; let n=dst;
+  while(n){ path.unshift(n); n=prev[n]; if(n===src){path.unshift(src);break;} }
+  if(path[0]!==src) return {dist:Infinity,path:[]};
+  return {dist:dist[dst],path};
+}
+
+function runDijkstra() {
+  const src = document.getElementById('dij-src').value;
+  const dst = document.getElementById('dij-dst').value;
+  const el = document.getElementById('dij-result');
+  if(src===dst){el.innerHTML=`<div class="card" style="border-color:rgba(245,158,11,.4);color:#f59e0b">⚠️ Source and destination are the same city!</div>`;return;}
+  const {dist,path} = dijkstra(GRAPH,src,dst);
+  if(!path.length||dist===Infinity){
+    el.innerHTML=`<div class="card" style="border-color:rgba(239,68,68,.4);color:#f87171">❌ No route found between ${src} and ${dst}.</div>`;return;
+  }
+  // All distances from src
+  const allDist = {};
+  for(const city in GRAPH){ const r=dijkstra(GRAPH,src,city); allDist[city]=r.dist; }
+  const sorted = Object.entries(allDist).filter(([c])=>c!==src&&allDist[c]!==Infinity).sort((a,b)=>a[1]-b[1]);
+  const maxD = Math.max(...sorted.map(x=>x[1]));
+
+  let pathHTML = path.map((city,i)=>{
+    if(i<path.length-1){
+      const w = GRAPH[path[i]][path[i+1]];
+      return `<span class="city-chip">${city}</span><div class="arrow-dist"><span style="color:var(--text3);font-size:.65rem">──${w}km──▶</span></div>`;
+    }
+    return `<span class="city-chip" style="border-color:#10b981;color:#10b981">${city}</span>`;
+  }).join('');
+
+  let barRows = sorted.map(([city,d])=>`
+    <div class="bar-row fade-item">
+      <div class="bar-label">${city}</div>
+      <div class="bar-outer"><div class="bar-inner" style="width:${(d/maxD*100).toFixed(1)}%;background:${city===dst?'linear-gradient(90deg,#10b981,#059669)':'linear-gradient(90deg,var(--accent),#0099cc)'}">&nbsp;</div></div>
+      <div class="bar-val">${d} km${city===dst?' ✓':''}</div>
+    </div>`).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><div class="val">${src}</div><div class="lbl">SOURCE</div></div>
+        <div class="stat"><div class="val g">${dst}</div><div class="lbl">DESTINATION</div></div>
+        <div class="stat"><div class="val">${dist} km</div><div class="lbl">SHORTEST DISTANCE</div></div>
+        <div class="stat"><div class="val y">${path.length-1}</div><div class="lbl">HOPS</div></div>
+      </div>
+      <div style="margin:.6rem 0 .4rem;font-size:.82rem;color:var(--text3);font-weight:600;letter-spacing:.4px">OPTIMAL ROUTE</div>
+      <div class="path-visual">${pathHTML}</div>
+    </div>
+    <div class="card">
+      <div style="font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:.4rem">All distances from ${src}</div>
+      <div class="bar-wrap">${barRows}</div>
+    </div>
+    <div class="card">
+      <div style="font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:.4rem">Step-by-step breakdown</div>
+      <table>
+        <tr><th>From</th><th>To</th><th>Distance</th><th>Cumulative</th></tr>
+        ${path.slice(0,-1).map((city,i)=>{
+          const w=GRAPH[path[i]][path[i+1]];
+          const cum=path.slice(0,i+2).reduce((s,c,j)=>j>0?s+GRAPH[path[j-1]][c]:s,0);
+          return `<tr><td><span style="color:var(--accent)">${city}</span></td><td>${path[i+1]}</td><td>${w} km</td><td>${cum} km</td></tr>`;
+        }).join('')}
+      </table>
+    </div>`;
+  // animate bars
+  setTimeout(()=>{
+    document.querySelectorAll('#dij-result .bar-inner').forEach((b,i)=>{
+      const w=b.style.width;b.style.width='0';
+      setTimeout(()=>{b.style.width=w},50+i*40);
+    });
+  },50);
+}
+
+// ═══════════════ KNAPSACK ═══════════════
+function runKnapsack() {
+  const cap = parseInt(document.getElementById('knap-cap').value);
+  const n = ITEMS.length, W = cap;
+  const dp = Array.from({length:n+1},()=>new Array(W+1).fill(0));
+  for(let i=1;i<=n;i++){
+    const {weight:w,value:v}=ITEMS[i-1];
+    for(let c=0;c<=W;c++){
+      dp[i][c]=dp[i-1][c];
+      if(w<=c) dp[i][c]=Math.max(dp[i][c],dp[i-1][c-w]+v);
+    }
+  }
+  // Traceback
+  const selected=new Set();
+  let c=W;
+  for(let i=n;i>0;i--){
+    if(dp[i][c]!==dp[i-1][c]){selected.add(i-1);c-=ITEMS[i-1].weight;}
+  }
+  const totalVal=dp[n][W];
+  const totalW=[...selected].reduce((s,i)=>s+ITEMS[i].weight,0);
+  const el=document.getElementById('knap-result');
+  const maxV=Math.max(...ITEMS.map(it=>it.value));
+
+  el.innerHTML=`
+    <div class="card dp">
+      <div class="stats">
+        <div class="stat"><div class="val">${cap} kg</div><div class="lbl">CAPACITY</div></div>
+        <div class="stat"><div class="val g">${totalW} kg</div><div class="lbl">USED</div></div>
+        <div class="stat"><div class="val p">${totalVal} pts</div><div class="lbl">TOTAL VALUE</div></div>
+        <div class="stat"><div class="val y">${selected.size}/${n}</div><div class="lbl">ITEMS SELECTED</div></div>
+      </div>
+    </div>
+    <div class="card dp">
+      <div style="font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:.8rem">Items & value density</div>
+      <div class="bar-wrap">
+        ${ITEMS.map((it,i)=>`
+          <div class="bar-row fade-item" style="animation-delay:${i*40}ms">
+            <div class="bar-label" style="color:${selected.has(i)?'#10b981':'var(--text3)'}">${selected.has(i)?'✅':'❌'} ${it.name}</div>
+            <div class="bar-outer">
+              <div class="bar-inner" style="width:0%;background:${selected.has(i)?'linear-gradient(90deg,#10b981,#059669)':'linear-gradient(90deg,#334155,#475569)'}" data-w="${(it.value/maxV*100).toFixed(1)}"></div>
+            </div>
+            <div class="bar-val">${it.value}pts · ${it.weight}kg</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card dp">
+      <div style="font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:.4rem">Full item list</div>
+      <table>
+        <tr><th>Item</th><th>Weight</th><th>Value</th><th>Value/kg</th><th>Status</th></tr>
+        ${ITEMS.map((it,i)=>`
+          <tr class="${selected.has(i)?'selected':'skipped'}">
+            <td>${it.name}</td><td>${it.weight} kg</td><td>${it.value} pts</td>
+            <td>${(it.value/it.weight).toFixed(1)}</td>
+            <td>${selected.has(i)?'✅ Packed':'❌ Left'}</td>
+          </tr>`).join('')}
+      </table>
+    </div>`;
+  setTimeout(()=>{
+    document.querySelectorAll('#knap-result .bar-inner').forEach((b,i)=>{
+      setTimeout(()=>{b.style.width=b.dataset.w+'%';},30+i*50);
+    });
+  },50);
+}
+
+// ═══════════════ COIN CHANGE ═══════════════
+function runCoin() {
+  const amount = parseInt(document.getElementById('coin-amount').value)||0;
+  if(amount<=0||amount>9999){alert('Enter amount between 1 and 9999');return;}
+  const dp=new Array(amount+1).fill(Infinity); dp[0]=0;
+  const choice=new Array(amount+1).fill(-1);
+  for(let i=1;i<=amount;i++){
+    for(const c of COINS){
+      if(c<=i && dp[i-c]+1<dp[i]){ dp[i]=dp[i-c]+1; choice[i]=c; }
+    }
+  }
+  const breakdown={};
+  let cur=amount;
+  while(cur>0){ const c=choice[cur]; breakdown[c]=(breakdown[c]||0)+1; cur-=c; }
+  const sorted=Object.entries(breakdown).sort((a,b)=>b[0]-a[0]);
+  const el=document.getElementById('coin-result');
+  el.innerHTML=`
+    <div class="card yellow">
+      <div class="stats">
+        <div class="stat"><div class="val y">₹${amount}</div><div class="lbl">TARGET AMOUNT</div></div>
+        <div class="stat"><div class="val p">${dp[amount]}</div><div class="lbl">MIN DENOMINATIONS</div></div>
+      </div>
+      <div style="font-size:.82rem;color:var(--text3);margin:.8rem 0 .4rem;font-weight:600;letter-spacing:.4px">DENOMINATION BREAKDOWN</div>
+      <div class="coin-grid">
+        ${COINS.slice().reverse().map(c=>{
+          const cnt=breakdown[c]||0;
+          return `<div class="coin ${cnt?'used':''}"><div class="denom" style="${cnt?'':'color:var(--text3)'}">₹${c}</div><div class="count">${cnt?'×'+cnt:'—'}</div></div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="card yellow">
+      <div style="font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:.4rem">Step-by-step breakdown</div>
+      <table>
+        <tr><th>Denomination</th><th>Count</th><th>Subtotal</th></tr>
+        ${sorted.map(([d,cnt])=>`<tr class="selected"><td>₹${d}</td><td>×${cnt}</td><td>₹${d*cnt}</td></tr>`).join('')}
+        <tr style="border-top:1px solid var(--border)"><td colspan="2" style="font-weight:700;color:var(--accent)">Total</td><td style="color:#10b981;font-weight:700">₹${amount}</td></tr>
+      </table>
+    </div>`;
+}
+
+// ═══════════════ ACTIVITY SELECTION ═══════════════
+function addActivity() {
+  const name=document.getElementById('act-name').value.trim();
+  const start=parseInt(document.getElementById('act-start').value);
+  const end=parseInt(document.getElementById('act-end').value);
+  if(!name||isNaN(start)||isNaN(end)||start>=end){alert('Enter valid name and start < end time');return;}
+  activities.push({name,start,end,active:true});
+  document.getElementById('act-name').value='';
+  runActivity();
+}
+
+function toggleActivity(i) {
+  activities[i].active=!activities[i].active;
+  runActivity();
+}
+
+function runActivity() {
+  const pool=activities.filter(a=>a.active).sort((a,b)=>a.end-b.end);
+  const selected=[];
+  let lastEnd=-Infinity;
+  for(const a of pool){
+    if(a.start>=lastEnd){ selected.push(a); lastEnd=a.end; }
+  }
+  const selectedSet=new Set(selected.map(a=>a.name+a.start+a.end));
+  const el=document.getElementById('act-result');
+  const minH=Math.min(...activities.map(a=>a.start));
+  const maxH=Math.max(...activities.map(a=>a.end));
+  const span=maxH-minH;
+  const hours=[];for(let h=minH;h<=maxH;h++)hours.push(h);
+  const colors=['#00d4ff','#10b981','#a78bfa','#f59e0b','#f87171','#34d399','#60a5fa','#fb923c','#e879f9','#4ade80'];
+
+  el.innerHTML=`
+    <div class="card greedy2">
+      <div class="stats">
+        <div class="stat"><div class="val">${pool.length}</div><div class="lbl">AVAILABLE</div></div>
+        <div class="stat"><div class="val g">${selected.length}</div><div class="lbl">SELECTED</div></div>
+        <div class="stat"><div class="val y">${pool.length-selected.length}</div><div class="lbl">SKIPPED</div></div>
+        <div class="stat"><div class="val p">${selected.reduce((s,a)=>s+a.end-a.start,0)}h</div><div class="lbl">TOTAL TIME</div></div>
+      </div>
+    </div>
+    <div class="card greedy2">
+      <div style="font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:.6rem">Visual Timeline <span style="font-size:.75rem;color:var(--text3)">(click activity name to toggle)</span></div>
+      <div class="timeline-wrap">
+        <div class="timeline">
+          <div class="timeline-hours">${hours.map(h=>`<div class="timeline-hour">${h}:00</div>`).join('')}</div>
+          ${activities.map((a,i)=>{
+            const isOn=a.active;
+            const isSel=selectedSet.has(a.name+a.start+a.end);
+            const left=((a.start-minH)/span*100).toFixed(2);
+            const width=((a.end-a.start)/span*100).toFixed(2);
+            const c=colors[i%colors.length];
+            return `<div class="tl-row">
+              <div class="tl-name" style="cursor:pointer;color:${isOn?(isSel?'#10b981':'var(--text2)'):'var(--text3)'};text-decoration:${isOn?'none':'line-through'}"
+                onclick="toggleActivity(${activities.indexOf(a)})">${a.name}</div>
+              <div class="tl-bg">
+                <div class="tl-bar" style="left:${left}%;width:${width}%;background:${isOn?(isSel?`rgba(16,185,129,0.7)`:`rgba(100,116,139,0.4)`):'rgba(50,50,50,0.3)'};border:1px solid ${isOn?(isSel?'#10b981':'#475569'):'#2d3748'};color:${isOn?(isSel?'#fff':'#64748b'):'#334155'}">
+                  ${isSel?'✓':''}
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card greedy2">
+      <div style="font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:.4rem">Selected schedule</div>
+      <table>
+        <tr><th>#</th><th>Activity</th><th>Start</th><th>End</th><th>Duration</th></tr>
+        ${selected.map((a,i)=>`
+          <tr class="selected">
+            <td>${i+1}</td><td>✅ ${a.name}</td><td>${a.start}:00</td><td>${a.end}:00</td><td>${a.end-a.start}h</td>
+          </tr>`).join('')}
+        ${pool.filter(a=>!selectedSet.has(a.name+a.start+a.end)).map(a=>`
+          <tr class="skipped"><td>—</td><td>❌ ${a.name}</td><td>${a.start}:00</td><td>${a.end}:00</td><td>${a.end-a.start}h</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+// ═══════════════ INIT ═══════════════
+runDijkstra();
+document.getElementById('knapsack').addEventListener('click',()=>{},false);
+// pre-run all on load
+setTimeout(()=>{runKnapsack();runCoin();runActivity();},100);
+</script>
+</body>
+</html>
